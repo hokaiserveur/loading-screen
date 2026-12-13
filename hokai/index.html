@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HOKAI — Chargement</title>
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@500&family=Noto+Serif+JP:wght@500;900&family=Shippori+Mincho:wght@600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="grain"></div>
+<div id="vignette"></div>
+
+<div id="ui">
+  <!-- En-tête : logo + infos serveur -->
+  <div id="head" class="enter">
+    <img id="logo" src="assets/logo_hokai.png" alt="HOKAI">
+    <div id="srv">
+      <div id="srv-name">Connexion au serveur…</div>
+      <div id="srv-meta">
+        <span class="chip"><i>Carte</i><b id="srv-map">—</b></span>
+        <span class="chip"><i>Mode</i><b id="srv-mode">—</b></span>
+        <span class="chip"><i>Places</i><b id="srv-max">—</b></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Coin haut droit : Discord + son -->
+  <div id="corner" class="enter d1">
+    <div id="discord"><span class="dot"></span><span id="discord-txt"></span></div>
+    <div id="audio-btn" title="Son"><span id="audio-ico"></span><span id="audio-txt">Son</span></div>
+  </div>
+
+  <!-- Souffle en cours -->
+  <div id="breath" class="enter d2">
+    <div id="b-kanji">月</div>
+    <div id="b-text">
+      <div id="b-jp">月の夜</div>
+      <div id="b-name">Nuit de HOKAI</div>
+      <div id="b-line"></div>
+    </div>
+  </div>
+  <div id="msg" class="enter d3">Prépare ton sabre, pourfendeur.</div>
+
+  <!-- Carte d'info -->
+  <div id="card" class="enter d3">
+    <div id="card-kicker">À savoir</div>
+    <div id="card-body">
+      <div id="card-title"></div>
+      <div id="card-text"></div>
+    </div>
+    <div id="card-dots"></div>
+  </div>
+
+  <!-- Progression -->
+  <div id="progress" class="enter d4">
+    <div id="p-top">
+      <div id="p-status"><span id="p-dot"></span><span id="status">En attente du serveur…</span></div>
+      <div id="pct"><span id="pct-num">—</span><span id="pct-sign">%</span></div>
+    </div>
+    <div id="bar">
+      <div id="tsuba"></div>
+      <div id="track"><div id="fill"><div id="edge"></div></div><div id="indet"></div></div>
+    </div>
+    <div id="p-bottom">
+      <div id="file">&nbsp;</div>
+      <ol id="steps">
+        <li data-s="0">Connexion</li>
+        <li data-s="1">Workshop</li>
+        <li data-s="2">Fichiers</li>
+        <li data-s="3">Entrée dans le monde</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
