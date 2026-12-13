@@ -974,6 +974,7 @@
     else {
       Demon.enter();
       setAccent(DEMON_COLOR);
+      if (window.HokaiHUD) HokaiHUD.world("demon");
     }
     phases[to] = 0;
     trans = { from: world, to: to, t: 0 };
@@ -991,6 +992,7 @@
     }
     Slayer.setBreath(b);
     setAccent(b.color);
+    if (window.HokaiHUD) HokaiHUD.world("slayer", b);
   }
 
   function spawnSparks(x0, x1, color, blood) {
@@ -1070,13 +1072,14 @@
 
   function computeTarget() {
     var fileP = 0;
-    if (P.total > 0) fileP = clamp(Math.max((P.total - P.needed) / P.total, P.downloaded / P.total), 0, 1);
+    if (P.total > 0) fileP = clamp(Math.max(P.needSet ? (P.total - P.needed) / P.total : 0, P.downloaded / P.total), 0, 1);
     var t = Math.max(P.stage, P.total > 0 ? 8 + fileP * 60 : 0);
     if (t > P.target) P.target = Math.min(t, P.cap);
   }
 
   function onStatus(status) {
     var s = String(status || "");
+    if (window.HokaiHUD) HokaiHUD.status(s);
     for (var i = 0; i < STAGES.length; i++) {
       if (STAGES[i][0].test(s)) { if (STAGES[i][1] > P.stage) P.stage = STAGES[i][1]; break; }
     }
@@ -1088,12 +1091,13 @@
     el.fill.style.width = p.toFixed(2) + "%";
     el.tip.style.left = (BLADE_LEFT + p / 100 * (100 - BLADE_LEFT)).toFixed(2) + "%";
     el.tipGlow.style.opacity = p > 0.5 ? 1 : 0;
+    if (window.HokaiHUD) HokaiHUD.progress(p);
   }
 
   /* ---------- Musique (fondu entre les mondes) ---------- */
 
   var Music = {
-    started: false, vol: 0.45, cur: "slayer", tracks: {},
+    started: false, muted: false, vol: 0.45, cur: "slayer", tracks: {},
     start: function (gmodVol) {
       if (this.started) return;
       this.started = true;
@@ -1124,7 +1128,7 @@
       setInterval(function () {
         for (var n in self.tracks) {
           var tr = self.tracks[n], other = n === "slayer" ? "demon" : "slayer";
-          var goal = (n === self.cur || !self.tracks[other]) ? self.vol : 0;
+          var goal = self.muted ? 0 : ((n === self.cur || !self.tracks[other]) ? self.vol : 0);
           tr.volume = clamp(tr.volume + clamp(goal - tr.volume, -self.vol / 12, self.vol / 12), 0, 1);
         }
       }, 100);
@@ -1144,11 +1148,15 @@
 
   window.GameDetails = function (servername, serverurl, mapname, maxplayers, steamid, gamemode, volume) {
     markReal(); Music.start(volume);
+    if (window.HokaiHUD) HokaiHUD.details(servername, mapname, maxplayers, gamemode);
   };
   window.SetStatusChanged = function (status) { markReal(); onStatus(status); };
   window.SetFilesTotal = function (n) { markReal(); P.total = +n || 0; computeTarget(); };
-  window.SetFilesNeeded = function (n) { markReal(); P.needed = +n || 0; computeTarget(); };
-  window.DownloadingFile = function () { markReal(); P.downloaded++; computeTarget(); };
+  window.SetFilesNeeded = function (n) { markReal(); P.needed = +n || 0; P.needSet = true; computeTarget(); };
+  window.DownloadingFile = function (f) {
+    markReal(); P.downloaded++; computeTarget();
+    if (window.HokaiHUD) HokaiHUD.file(f, P.total ? Math.min(P.total, Math.max(P.needSet ? P.total - P.needed : 0, P.downloaded)) : P.downloaded, P.total);
+  };
 
   /* ---------- Mode démo (aperçu dans un navigateur) ---------- */
 
@@ -1160,11 +1168,11 @@
       self.stop();
       resetProgress();
       function at(ms, fn) { self.timers.push(setTimeout(fn, ms)); }
-      at(0, function () { Music.start(1); onStatus("Retrieving server info..."); });
+      at(0, function () { Music.start(1); onStatus("Retrieving server info..."); if (window.HokaiHUD) HokaiHUD.details("HOKAI Demon Slayer — aperçu", "rp_hokai_village", "64", "DarkRP"); });
       at(1600, function () { onStatus("Mounting Addons"); });
-      at(2400, function () { P.total = N; P.needed = N; computeTarget(); });
+      at(2400, function () { P.total = N; P.needed = N; P.needSet = true; computeTarget(); });
       for (var i = 0; i < N; i++) {
-        (function (i) { at(2800 + i * 160, function () { P.downloaded++; P.needed = N - i - 1; computeTarget(); }); })(i);
+        (function (i) { at(2800 + i * 160, function () { P.downloaded++; P.needed = N - i - 1; computeTarget(); if (window.HokaiHUD) HokaiHUD.file("materials/hokai/texture_" + (i + 1) + ".vtf", i + 1, N); }); })(i);
       }
       at(12500, function () { onStatus("Workshop Complete"); });
       at(14000, function () { onStatus("Sending client info..."); });
@@ -1205,14 +1213,21 @@
   enterSlayer(nextChar("slayer"));
 
   if (queryParam("demo")) Demo.start();
-  else setTimeout(function () { if (!real) Demo.start(); }, 1800);
+
+  // Bouton son (choix mémorisé)
+  try { Music.muted = window.localStorage && localStorage.getItem("hokai_muet") === "1"; } catch (e) {}
+  if (window.HokaiHUD) HokaiHUD.bindMusic(function () { return Music.muted; }, function () {
+    Music.muted = !Music.muted;
+    try { localStorage.setItem("hokai_muet", Music.muted ? "1" : "0"); } catch (e) {}
+    if (!Music.started) Music.start(1);
+    for (var n in Music.tracks) { try { var pr = Music.tracks[n].play(); if (pr && pr["catch"]) pr["catch"](function () {}); } catch (e) {} }
+  }, !!(C.music && (C.music.slayer || C.music.demon)));
 
   var last = now(), shaking = false;
   (function loop() {
     var t = now(), dt = Math.min(0.1, (t - last) / 1000), ts = t / 1000;
     last = t;
 
-    if (P.target < P.cap) P.target = Math.min(P.cap, P.target + dt * 0.22);
     P.shown += (P.target - P.shown) * Math.min(1, dt * 2.5);
     renderProgress();
 
