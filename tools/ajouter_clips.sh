@@ -47,4 +47,5 @@ done
   [ $first -eq 0 ] && printf "\n"
   echo "];"
 } > "$REPO/loadingscreen/clips.js"
-echo "clips.js : $(ls "$OUT"/*.webm 2>/dev/null | wc -l) clip(s)"
+all=("$OUT"/*.webm)
+echo "clips.js : ${#all[@]} clip(s)"
