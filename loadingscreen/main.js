@@ -1103,6 +1103,7 @@
       this.started = true;
       var m = C.music || {}, self = this, v = (gmodVol === undefined || gmodVol === null || gmodVol === "") ? 1 : +gmodVol;
       this.vol = clamp(v * (C.musicVolume || 0.45), 0, 1);
+      if (window.HokaiClips && HokaiClips.setVolume) HokaiClips.setVolume(this.vol);
       this.cur = world;
       var names = ["slayer", "demon"];
       for (var i = 0; i < names.length; i++) {
@@ -1128,7 +1129,7 @@
       setInterval(function () {
         for (var n in self.tracks) {
           var tr = self.tracks[n], other = n === "slayer" ? "demon" : "slayer";
-          var goal = self.muted ? 0 : ((n === self.cur || !self.tracks[other]) ? self.vol : 0);
+          var goal = (self.muted || (window.HokaiClips && HokaiClips.active)) ? 0 : ((n === self.cur || !self.tracks[other]) ? self.vol : 0);
           tr.volume = clamp(tr.volume + clamp(goal - tr.volume, -self.vol / 12, self.vol / 12), 0, 1);
         }
       }, 100);
@@ -1216,12 +1217,14 @@
 
   // Bouton son (choix mémorisé)
   try { Music.muted = window.localStorage && localStorage.getItem("hokai_muet") === "1"; } catch (e) {}
+  if (window.HokaiClips && HokaiClips.setMuted) HokaiClips.setMuted(Music.muted);
   if (window.HokaiHUD) HokaiHUD.bindMusic(function () { return Music.muted; }, function () {
     Music.muted = !Music.muted;
     try { localStorage.setItem("hokai_muet", Music.muted ? "1" : "0"); } catch (e) {}
+    if (window.HokaiClips && HokaiClips.setMuted) HokaiClips.setMuted(Music.muted);
     if (!Music.started) Music.start(1);
     for (var n in Music.tracks) { try { var pr = Music.tracks[n].play(); if (pr && pr["catch"]) pr["catch"](function () {}); } catch (e) {} }
-  }, !!(C.music && (C.music.slayer || C.music.demon)));
+  }, !!(C.music && (C.music.slayer || C.music.demon)) || !!(window.HOKAI_CLIPS && HOKAI_CLIPS.length));
 
   var last = now(), shaking = false;
   (function loop() {
@@ -1236,7 +1239,7 @@
     if (!trans && phases[world] > DURATION[world]) startTransition();
 
     if (trans) drawTransition(dt, ts);
-    else WORLDS[world].draw(ctx, dt, ts, phases[world]);
+    else if (!(window.HokaiClips && HokaiClips.active)) WORLDS[world].draw(ctx, dt, ts, phases[world]);
     drawSparks(dt);
 
     if (flashAll > 0.01) {
