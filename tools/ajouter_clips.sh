@@ -8,6 +8,10 @@ SRC="${1:-C:/Users/doria/Desktop/HOKAI CLAUDE/clips}"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$REPO/loadingscreen/clips"
 mkdir -p "$OUT"
+if ! command -v ffmpeg >/dev/null; then # installé par winget mais pas encore dans le PATH
+  FF="$(ls -d "$LOCALAPPDATA"/Microsoft/WinGet/Packages/Gyan.FFmpeg*/ffmpeg-*/bin 2>/dev/null | head -1)"
+  [ -n "$FF" ] && PATH="$PATH:$FF"
+fi
 command -v ffmpeg >/dev/null || { echo "ffmpeg introuvable"; exit 1; }
 
 slug() { # nom de fichier propre : minuscules, sans accents ni espaces
