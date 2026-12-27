@@ -1097,13 +1097,19 @@
   /* ---------- Musique (fondu entre les mondes) ---------- */
 
   var Music = {
-    started: false, muted: false, vol: 0.45, cur: "slayer", tracks: {},
+    started: false, muted: false, vol: 0.45, level: 0.45, base: 1, cur: "slayer", tracks: {},
+    // level = position de la barre de volume ; base = volume réglé par le joueur dans GMod
+    setLevel: function (l) {
+      this.level = clamp(l, 0, 1);
+      this.vol = clamp(this.base * this.level, 0, 1);
+      if (window.HokaiClips && HokaiClips.setVolume) HokaiClips.setVolume(this.vol);
+    },
     start: function (gmodVol) {
       if (this.started) return;
       this.started = true;
       var m = C.music || {}, self = this, v = (gmodVol === undefined || gmodVol === null || gmodVol === "") ? 1 : +gmodVol;
-      this.vol = clamp(v * (C.musicVolume || 0.45), 0, 1);
-      if (window.HokaiClips && HokaiClips.setVolume) HokaiClips.setVolume(this.vol);
+      this.base = isNaN(v) ? 1 : clamp(v, 0, 1);
+      this.setLevel(this.level);
       this.cur = world;
       var names = ["slayer", "demon"];
       for (var i = 0; i < names.length; i++) {
@@ -1130,7 +1136,7 @@
         for (var n in self.tracks) {
           var tr = self.tracks[n], other = n === "slayer" ? "demon" : "slayer";
           var goal = (self.muted || (window.HokaiClips && HokaiClips.active)) ? 0 : ((n === self.cur || !self.tracks[other]) ? self.vol : 0);
-          tr.volume = clamp(tr.volume + clamp(goal - tr.volume, -self.vol / 12, self.vol / 12), 0, 1);
+          tr.volume = clamp(tr.volume + clamp(goal - tr.volume, -0.04, 0.04), 0, 1);
         }
       }, 100);
     },
@@ -1215,6 +1221,11 @@
 
   if (queryParam("demo")) Demo.start();
 
+  // Volume (choix mémorisé)
+  var savedVol = NaN;
+  try { savedVol = parseFloat(localStorage.getItem("hokai_volume")); } catch (e) {}
+  Music.setLevel(isNaN(savedVol) ? (C.musicVolume || 0.45) : savedVol);
+
   // Bouton son (choix mémorisé)
   try { Music.muted = window.localStorage && localStorage.getItem("hokai_muet") === "1"; } catch (e) {}
   if (window.HokaiClips && HokaiClips.setMuted) HokaiClips.setMuted(Music.muted);
@@ -1224,7 +1235,11 @@
     if (window.HokaiClips && HokaiClips.setMuted) HokaiClips.setMuted(Music.muted);
     if (!Music.started) Music.start(1);
     for (var n in Music.tracks) { try { var pr = Music.tracks[n].play(); if (pr && pr["catch"]) pr["catch"](function () {}); } catch (e) {} }
-  }, !!(C.music && (C.music.slayer || C.music.demon)) || !!(window.HOKAI_CLIPS && HOKAI_CLIPS.length));
+  }, !!(C.music && (C.music.slayer || C.music.demon)) || !!(window.HOKAI_CLIPS && HOKAI_CLIPS.length),
+  function () { return Music.level; }, function (l) {
+    Music.setLevel(l);
+    try { localStorage.setItem("hokai_volume", Music.level.toFixed(2)); } catch (e) {}
+  });
 
   var last = now(), shaking = false;
   (function loop() {

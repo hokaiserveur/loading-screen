@@ -19,14 +19,15 @@
   var hud = document.createElement("div");
   hud.id = "hud";
   hud.innerHTML =
-    '<div id="h-head" class="enter"><img id="h-logo" src="assets/logo_hokai.png" alt="HOKAI">' +
+    '<div id="h-head" class="enter"><img id="h-logo" src="assets/logo_hokai_blanc.png" alt="HOKAI">' +
       '<div id="h-srv">Connexion au serveur…</div>' +
       '<div id="h-chips"><span class="h-chip glass"><i>Carte</i><b id="h-map">—</b></span>' +
       '<span class="h-chip glass"><i>Mode</i><b id="h-mode">—</b></span>' +
       '<span class="h-chip glass"><i>Places</i><b id="h-max">—</b></span></div></div>' +
     '<div id="h-corner" class="enter d1">' +
       (C.discord ? '<span class="h-pill glass"><span class="h-dot"></span>' + esc(C.discord) + '</span>' : '') +
-      '<span id="h-son" class="h-pill glass clic"><span id="h-eq"><i></i><i></i><i></i><i></i></span><span id="h-sontxt">Son</span></span></div>' +
+      '<span id="h-son" class="h-pill glass clic"><span id="h-eq"><i></i><i></i><i></i><i></i></span><span id="h-sontxt">Son</span></span>' +
+      '<span id="h-vol" class="h-pill glass clic"><span id="h-voltrack"><span id="h-volfill"></span><span id="h-volknob"></span></span><span id="h-volnum">45</span></span></div>' +
     '<div id="h-card" class="glass enter d2"><div id="h-kicker">À savoir</div><div id="h-cbody"><div id="h-ctitle"></div><div id="h-ctext"></div></div><div id="h-dots">' + dots + '</div></div>' +
     '<div id="h-breath" class="enter d2"><div id="h-kanji"></div><div id="h-bname"></div><div id="h-bline"></div><div id="h-msg"></div></div>' +
     '<div id="h-prog" class="enter d3"><div id="h-status"><span id="h-sdot"></span><span id="h-stxt">En attente du serveur…</span></div>' +
@@ -142,10 +143,22 @@
   H.progress = function (pct) { $("h-pnum").innerHTML = Math.floor(pct); };
 
   /* ---------- Son ---------- */
-  H.bindMusic = function (isMuted, toggle, hasMusic) {
-    var b = $("h-son");
-    if (!hasMusic) { b.style.display = "none"; return; }
-    function refresh() { var m = isMuted(); b.className = "h-pill glass clic" + (m ? " muet" : ""); $("h-sontxt").innerHTML = m ? "Son coupé" : "Son"; }
+  H.bindMusic = function (isMuted, toggle, hasMusic, getVol, setVol) {
+    var b = $("h-son"), box = $("h-vol"), track = $("h-voltrack"), drag = false;
+    if (!hasMusic) { b.style.display = box.style.display = "none"; return; }
+    function refresh() { var m = isMuted(); b.className = "h-pill glass clic" + (m ? " muet" : ""); $("h-sontxt").innerHTML = m ? "Son coupé" : "Son";
+      var p = Math.round(getVol() * 100);
+      $("h-volfill").style.width = $("h-volknob").style.left = p + "%"; $("h-volnum").innerHTML = p;
+      box.className = "h-pill glass clic" + (m ? " muet" : "");
+    }
+    // barre de volume : clic, glisser, molette ou flèches haut / bas ; bouger la barre remet le son
+    function level(v) { setVol(Math.max(0, Math.min(1, Math.round(v * 100) / 100))); if (isMuted()) toggle(); refresh(); }
+    function at(e) { var r = track.getBoundingClientRect(); level((e.clientX - r.left) / r.width); }
+    box.onmousedown = function (e) { drag = true; at(e); if (e.preventDefault) e.preventDefault(); };
+    document.addEventListener("mousemove", function (e) { if (drag) at(e); });
+    document.addEventListener("mouseup", function () { drag = false; });
+    box.addEventListener("wheel", function (e) { level(getVol() + (e.deltaY < 0 ? .05 : -.05)); e.preventDefault(); });
+    document.addEventListener("keydown", function (e) { if (e.keyCode === 38) level(getVol() + .05); if (e.keyCode === 40) level(getVol() - .05); });
     b.onclick = function (e) { toggle(); refresh(); if (e && e.stopPropagation) e.stopPropagation(); };
     refresh();
   };
