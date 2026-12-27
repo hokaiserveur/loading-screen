@@ -3,8 +3,9 @@
  * - Lit les clips de HOKAI_CLIPS en plein écran, dans un ordre aléatoire,
  *   sans repasser le même clip avant que tous les autres soient passés.
  * - Un seul clip est chargé à la fois (léger pendant la connexion).
- * - Si un clip ne se lance pas (format, réseau), on passe au suivant ;
- *   si aucun ne marche, l'écran animé reprend tout seul. Jamais d'écran noir.
+ * - Dans GMod, le navigateur se fige pendant que le jeu charge : on démarre tout de suite, et tant que
+ *   des données arrivent on attend. En cas d'échec on réessaie sans fin. En attendant la première
+ *   image du film, clips/attente.jpg est affichée. Jamais d'écran noir.
  * ES5 uniquement (navigateur de GMod).
  */
 (function () {
@@ -36,9 +37,9 @@
     return last;
   }
 
-  function show(on) {
+  function show(on, playing) {
     P.active = on;
-    wrap.className = on ? "on" : "";
+    wrap.className = on ? (playing ? "on lecture" : "on") : "";
     var b = document.body.className.replace(/\s*clips-on/g, "");
     document.body.className = on ? b + " clips-on" : b;
   }
@@ -54,25 +55,32 @@
     try { v.load(); } catch (e) {}
     var pr = null;
     try { pr = v.play(); } catch (e) {}
-    if (pr && pr["catch"]) pr["catch"](function () {
+    if (pr && pr["catch"]) pr["catch"](function (e) {
+      if (e && e.name && e.name !== "NotAllowedError") return; // autre souci : géré par « error »
       // lecture avec son refusée (navigateur classique) : on relance en muet
       v.muted = true; try { v.play(); } catch (e2) {}
     });
-    watchdog = setTimeout(fail, 8000);   // rien après 8 s : clip suivant
+    arm(30000);   // plus aucune donnée pendant 30 s : on réessaie
   }
 
+  function arm(ms) { clearTimeout(watchdog); watchdog = setTimeout(fail, ms); }
+
   function fail() {
-    fails++;
-    if (fails >= Math.min(3, list.length) && !started) { show(false); return; } // abandon : écran animé
-    if (fails > list.length * 2) { show(false); return; }
-    play();
+    fails++; started = false;
+    show(true, false);                                       // image d'attente
+    clearTimeout(watchdog);
+    watchdog = setTimeout(play, Math.min(8000, 1000 * fails));
   }
+
+  // des données arrivent mais la lecture n'a pas commencé : on repousse la limite et on relance
+  v.addEventListener("progress", function () { if (!started) arm(30000); });
+  v.addEventListener("canplay", function () { if (v.paused) { try { var q = v.play(); if (q && q["catch"]) q["catch"](function () {}); } catch (e) {} } });
 
   v.addEventListener("playing", function () {
     clearTimeout(watchdog); fails = 0; started = true;
-    show(true); veil.className = "";
+    show(true, true); veil.className = "";
   });
-  v.addEventListener("error", function () { clearTimeout(watchdog); fail(); });
+  v.addEventListener("error", fail);
   v.addEventListener("ended", function () {
     // coup de sabre de transition (dessiné par main.js) puis clip suivant
     if (window.HokaiSlash) window.HokaiSlash();
@@ -80,7 +88,7 @@
     setTimeout(play, 350);
   });
   // si le flux se bloque longtemps en cours de route
-  v.addEventListener("waiting", function () { clearTimeout(watchdog); watchdog = setTimeout(fail, 12000); });
+  v.addEventListener("waiting", function () { clearTimeout(watchdog); started = false; arm(30000); });
 
   // Coup de sabre lumineux entre deux clips
   var raf = window.requestAnimationFrame || window.webkitRequestAnimationFrame || function (f) { return setTimeout(f, 16); };
@@ -102,6 +110,7 @@
   P.setVolume = function (x) { P.volume = x; applyAudio(); };
   P.start = function () { if (!started && !watchdog) play(); };
 
-  // On laisse 1,2 s à l'écran animé pour démarrer en douceur
-  setTimeout(play, 1200);
+  // Démarrage immédiat : chaque seconde compte, le chargement peut être court
+  show(true, false);
+  play();
 })();
