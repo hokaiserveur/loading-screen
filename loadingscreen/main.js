@@ -1111,6 +1111,7 @@
       this.base = isNaN(v) ? 1 : clamp(v, 0, 1);
       this.setLevel(this.level);
       this.cur = world;
+      if (window.HokaiClips && HokaiClips.active) return; // le film a sa propre musique
       var names = ["slayer", "demon"];
       for (var i = 0; i < names.length; i++) {
         if (!m[names[i]]) continue;
@@ -1251,11 +1252,11 @@
 
     phases[world] += dt;
     if (trans) phases[trans.to] += dt;
-    if (!trans && phases[world] > DURATION[world]) startTransition();
+    if (!trans && !(window.HokaiClips && HokaiClips.active) && phases[world] > DURATION[world]) startTransition();
 
     if (trans) drawTransition(dt, ts);
     else if (!(window.HokaiClips && HokaiClips.active)) WORLDS[world].draw(ctx, dt, ts, phases[world]);
-    drawSparks(dt);
+    if (!(window.HokaiClips && HokaiClips.active)) drawSparks(dt);
 
     if (flashAll > 0.01) {
       ctx.fillStyle = "rgba(255,255,255," + (flashAll * 0.35).toFixed(3) + ")";
@@ -1273,6 +1274,6 @@
       shaking = false;
     }
 
-    raf(loop);
+    if (window.HokaiClips && HokaiClips.active) setTimeout(loop, 60); else raf(loop); // décor caché : on ménage le jeu
   })();
 })();

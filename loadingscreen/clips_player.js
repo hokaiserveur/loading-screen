@@ -82,6 +82,7 @@
   });
   v.addEventListener("error", fail);
   v.addEventListener("ended", function () {
+    if (list.length < 2) { v.currentTime = 0; v.play(); return; }
     // coup de sabre de transition (dessiné par main.js) puis clip suivant
     if (window.HokaiSlash) window.HokaiSlash();
     veil.className = "dark";
