@@ -3,5 +3,4 @@
  * Liste vide = pas de clip, l'écran animé (personnages) s'affiche seul.
  */
 var HOKAI_CLIPS = [
-  "clips/film_lore.webm"
 ];
