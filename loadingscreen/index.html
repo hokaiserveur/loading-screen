@@ -4,91 +4,121 @@
 <meta charset="utf-8">
 <title>HOKAI — Chargement</title>
 <!--
-  Écran de chargement choisi par Dorian (basic_loading_screen.rar), allégé pour le navigateur de Garry's Mod,
-  qui dessine sans carte graphique : pas de flou, pas de YouTube, seule la crête de la vague bouge.
-  L'écran d'avant : ancien.html. Images et musique : dossier hokai2/. ES5 uniquement.
-  Aperçu : index.html?preview
+  Écran de chargement HOKAI. Images et musique : hokai3/. ES5 uniquement.
+  Pensé pour le navigateur de Garry's Mod, qui dessine sans carte graphique : ni flou, ni filtre, ni vidéo.
+  Assombrissement et netteté sont déjà dans les images. Un seul minuteur anime tout, 16 fois par seconde.
+  Aperçu : index.html?preview        Écrans d'avant : ancien.html
 -->
 <style>
-:root { --c: #ffa500; }
 * { box-sizing: border-box; }
 html, body { height: 100%; }
-body { margin: 0; background: #0b1020; color: #e9eefc; overflow: hidden; font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-#eau { position: fixed; left: 0; right: 0; bottom: 0; height: 0; background: var(--c); opacity: .75; }
-#crete { position: fixed; left: 0; right: 0; height: 64px; overflow: hidden; opacity: .75; }
-#crete svg { position: absolute; left: 0; top: 0; width: 200%; height: 100%; display: block; }
-#crete path { fill: var(--c); }
-.fond { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: center / cover no-repeat; opacity: 0; transition: opacity .5s ease; }
-.fond.vu { opacity: 1; }
-#voile { position: fixed; top: 0; right: 0; bottom: 0; left: 0;
-  background: radial-gradient(1200px 800px at 20% 10%, rgba(106,165,255,.14), transparent 60%), rgba(11,16,32,.42); }
-.logo { position: fixed; }
+body { margin: 0; background: #07070c; color: #fff; overflow: hidden; font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+.plan { position: fixed; left: -2.5%; top: -2.5%; width: 105%; height: 105%; background: center / cover no-repeat; opacity: 0; will-change: transform, opacity; }
+#air { position: fixed; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; }
+#air i { position: absolute; left: 0; top: 0; display: block; will-change: transform; }
+#marque { position: fixed; left: 3.2vmin; bottom: 9.5vmin; height: 27vmin; white-space: nowrap; }
+.logo { position: relative; display: inline-block; vertical-align: middle; }
 .logo img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
-.logo .gris { opacity: .7; }
 .logo .plein { -webkit-clip-path: inset(100% 0 0 0); clip-path: inset(100% 0 0 0); }
-#lune { width: 42vmin; height: 42vmin; left: 50%; top: 50%; margin: -21vmin 0 0 -21vmin; }
-#halo { position: absolute; left: -18%; top: -18%; right: -18%; bottom: -18%; border-radius: 50%;
-  background: radial-gradient(circle, var(--c) 0%, transparent 68%); opacity: .4; }
-#nom { width: 28vmin; height: 28vmin; left: -1.5vmin; top: -5.5vmin; }
-#bas { position: fixed; left: 50%; bottom: 5.2vmin; width: 66vmin; min-width: 420px; -webkit-transform: translateX(-50%); transform: translateX(-50%); text-align: center; }
-#barre { height: 1.7vmin; min-height: 12px; border-radius: 99px; background: rgba(255,255,255,.16); overflow: hidden; }
-#plein { height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--c), rgba(255,255,255,.85)); }
-#pct { margin-top: 1.1vmin; font-weight: 700; font-size: 1.9vmin; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
+#lune { width: 34.4vmin; height: 27vmin; }
+#hokai { width: 53vmin; height: 21.3vmin; margin-left: -1vmin; }
+#etape, #pct { position: fixed; bottom: 5vmin; font-weight: 600; font-size: 2vmin; letter-spacing: .04em; text-shadow: 0 1px 4px #000; }
+#etape { left: 4.6vmin; opacity: .85; }
+#pct { right: 4.6vmin; font-size: 3.4vmin; font-weight: 700; bottom: 4.4vmin; }
+#barre { position: fixed; left: 4.6vmin; right: 4.6vmin; bottom: 3.2vmin; height: .55vmin; min-height: 4px; background: rgba(255,255,255,.2); border-radius: 9px; overflow: hidden; }
+#plein { height: 100%; width: 0; background: #fff; border-radius: 9px; }
 </style>
 </head>
 <body>
-<div id="eau"></div>
-<div id="crete"><svg viewBox="0 0 2000 64" preserveAspectRatio="none"><path d="M0 32 Q125 -20 250 32 T500 32 T750 32 T1000 32 T1250 32 T1500 32 T1750 32 T2000 32 V64 H0 Z"/></svg></div>
-<div class="fond" id="fa"></div>
-<div class="fond" id="fb"></div>
-<div id="voile"></div>
-<div class="logo" id="lune"><div id="halo"></div><img class="gris" src="hokai2/l1.webp" alt=""><img class="plein" id="lp" src="hokai2/l2.webp" alt=""></div>
-<div class="logo" id="nom"><img class="gris" src="hokai2/t1.webp" alt=""><img class="plein" id="np" src="hokai2/t2.webp" alt=""></div>
-<div id="bas"><div id="barre"><div id="plein"></div></div><div id="pct">0 %</div></div>
-<audio id="son" src="hokai2/music.mp3" preload="auto" loop></audio>
+<div class="plan" id="d0"></div><div class="plan" id="d1"></div>
+<div class="plan" id="p0"></div><div class="plan" id="p1"></div>
+<div id="air"></div>
+<div id="marque">
+  <div class="logo" id="lune"><img src="hokai3/lune_vide.webp" alt=""><img class="plein" id="lp" src="hokai3/lune_plein.webp" alt=""></div><div class="logo" id="hokai"><img src="hokai3/hokai_vide.webp" alt=""><img class="plein" id="hp" src="hokai3/hokai_plein.webp" alt=""></div>
+</div>
+<div id="etape">Connexion au serveur</div><div id="pct">0 %</div>
+<div id="barre"><div id="plein"></div></div>
+<audio id="son" src="hokai3/music.mp3" preload="auto" loop></audio>
 <script>
 (function () {
   "use strict";
-  var DUREE = 7000, VOLUME = 0.45;
-  var IMAGES = [["bck1", "#FFA500"], ["bck2", "#FF1493"], ["bck3", "#FF4500"], ["bck4", "#00CED1"], ["bck5", "#0055FF"], ["bck6", "#FF4500"], ["bck7", "#E63946"]];
+  var DUREE = 8000, FONDU = 900, VOLUME = 0.45, H = "hokai3/";
+  // personnage, décor derrière lui : QG des pourfendeurs, QG démon, ou les deux
+  var SCENES = [["duo1", "duo"], ["zenitsu", "pourf"], ["akaza", "demon"], ["nezuko", "pourf"], ["muzan", "demon"],
+                ["duo2", "duo"], ["inosuke", "pourf"], ["kokushibo", "demon"], ["trio", "pourf"]];
   function $(id) { return document.getElementById(id); }
+  function bouger(e, x, y, r) { e.style.webkitTransform = e.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0)" + (r ? " rotate(" + r.toFixed(0) + "deg)" : ""); }
+  function maintenant() { return +new Date(); }
 
-  // --- images : une seule chargée d'avance, on ne change que si la suivante est prête
-  var i = -1, devant = $("fa"), derriere = $("fb");
+  // --- scènes : on ne change que si les deux images suivantes sont prêtes
+  var n = -1, cote = 0, debut = 0, enFondu = false, camp = "", fondDe = ["", ""];
+  var fond = [$("d0"), $("d1")], perso = [$("p0"), $("p1")], fc = 0, fonduFond = false;
+  function charger(url, ok, ko) { var i = new Image(); i.onload = ok; i.onerror = ko; i.src = url; }
   function suivante() {
-    var n = (i + 1) % IMAGES.length, url = "hokai2/" + IMAGES[n][0] + ".webp", im = new Image();
-    im.onload = function () {
-      var x = derriere; derriere = devant; devant = x;
-      devant.style.backgroundImage = "url(" + url + ")";
-      devant.className = "fond vu"; derriere.className = "fond";
-      document.documentElement.style.setProperty("--c", IMAGES[n][1]);
-      i = n; setTimeout(suivante, DUREE);
-    };
-    im.onerror = function () { i = n; setTimeout(suivante, 1500); };
-    im.src = url;
+    var k = (n + 1) % SCENES.length, s = SCENES[k], p = H + s[0] + ".webp", d = H + "qg_" + s[1] + ".webp";
+    function rate() { n = k; setTimeout(suivante, 1500); }
+    charger(p, function () { charger(d, function () {
+      n = k; cote = 1 - cote; perso[cote].style.backgroundImage = "url(" + p + ")";
+      fonduFond = s[1] !== fondDe[fc];
+      if (fonduFond) { fc = 1 - fc; fondDe[fc] = s[1]; fond[fc].style.backgroundImage = "url(" + d + ")"; fond[fc].style.zIndex = 0; }
+      camp = s[1]; debut = maintenant(); enFondu = true; semer();
+      setTimeout(suivante, DUREE);
+    }, rate); }, rate);
   }
-  suivante();
+
+  // --- pétales de glycine (pourfendeurs) et braises (démons)
+  var grains = [], air = $("air");
+  for (var g = 0; g < 18; g++) {
+    var el = document.createElement("i"); air.appendChild(el);
+    grains.push({ e: el, x: Math.random(), y: Math.random(), v: 0.5 + Math.random(), t: Math.random() * 6.28, f: 0 });
+  }
+  function semer() {
+    for (var g = 0; g < grains.length; g++) {
+      var q = grains[g], feu = camp === "demon" || (camp === "duo" && g % 2); q.f = feu;
+      var c = feu ? 4 + q.v * 5 : 9 + q.v * 9, s = q.e.style;
+      s.width = c.toFixed(0) + "px"; s.height = (feu ? c : c * 0.62).toFixed(0) + "px";
+      s.background = feu ? (g % 3 ? "#ff8a2a" : "#ffd27a") : (g % 3 ? "#b79bf0" : "#e6dcff"); s.borderRadius = feu ? "50%" : "85% 0 85% 0"; s.opacity = feu ? 0.9 : 0.8;
+    }
+  }
 
   // --- progression réelle : étapes annoncées par Garry's Mod, et fichiers pendant le téléchargement
-  var ETAPES = [[/retrieving server info/i, 4], [/workshop complete/i, 55], [/mount/i, 8], [/downloading|workshop/i, 10], [/parsing game info/i, 58],
-    [/client info sent/i, 75], [/sending client info/i, 70], [/received all lua/i, 84], [/starting lua/i, 90], [/lua/i, 80], [/precach/i, 93], [/loading/i, 95]];
+  var ETAPES = [[/retrieving server info/i, 4, "Connexion au serveur"], [/workshop complete/i, 55, "Contenu du Workshop prêt"], [/mount/i, 8, "Préparation du contenu"],
+    [/downloading|workshop/i, 10, "Téléchargement du contenu"], [/parsing game info/i, 58, "Lecture des infos du serveur"], [/client info sent/i, 75, "Ton arrivée est annoncée"],
+    [/sending client info/i, 70, "Envoi de tes infos"], [/received all lua/i, 84, "Fichiers reçus"], [/starting lua/i, 90, "Entrée dans le monde"], [/lua/i, 80, "Chargement du serveur"],
+    [/precach/i, 93, "Entrée dans le monde"], [/loading/i, 95, "Entrée dans le monde"]];
   var total = 0, reste = NaN, but = 0, val = 0;
-  function vers(p) { if (p > but) but = Math.min(100, p); }
+  function vers(p, txt) { if (p >= but) { but = Math.min(100, p); if (txt) $("etape").textContent = txt; } }
   function fichiers() { if (total > 0 && reste >= 0) vers(10 + 45 * Math.max(0, Math.min(1, 1 - reste / total))); }
   function dessiner() {
-    var p = val.toFixed(1), clip = "inset(" + (100 - val).toFixed(1) + "% 0 0 0)";
-    $("eau").style.height = p + "%"; $("crete").style.bottom = p + "%";
-    $("plein").style.width = p + "%"; $("pct").textContent = Math.round(val) + " %";
-    $("lp").style.webkitClipPath = $("lp").style.clipPath = clip; $("np").style.webkitClipPath = $("np").style.clipPath = clip;
+    // les bords transparents du logo ne comptent pas : 0 % = vide, 100 % = plein
+    var c = "inset(" + (95 - val * 0.9).toFixed(1) + "% 0 0 0)"; if (val >= 99.9) c = "inset(0 0 0 0)";
+    $("lp").style.webkitClipPath = $("lp").style.clipPath = c; $("hp").style.webkitClipPath = $("hp").style.clipPath = c;
+    $("plein").style.width = val.toFixed(1) + "%"; $("pct").textContent = Math.round(val) + " %";
   }
-  // 20 images par seconde suffisent : seule la crête de la vague bouge en continu
-  var vague = $("crete").firstChild, t0 = +new Date();
+
+  // --- le seul minuteur
+  var t0 = maintenant(), avant = t0;
   setInterval(function () {
-    var d = ((+new Date() - t0) / 9000) % 1;
-    vague.style.left = (-d * 100).toFixed(2) + "%";
+    var m = maintenant(), t = (m - t0) / 1000, dt = Math.min(0.2, (m - avant) / 1000), L = window.innerWidth, A = window.innerHeight; avant = m;
+    // le décor glisse lentement, le personnage un peu à l'inverse : effet de profondeur
+    var dx = Math.sin(t * 0.17) * L * 0.021, dy = Math.cos(t * 0.13) * A * 0.012;
+    bouger(fond[0], dx, dy); bouger(fond[1], dx, dy);
+    bouger(perso[0], -dx * 0.4, -dy * 0.4); bouger(perso[1], -dx * 0.4, -dy * 0.4);
+    if (enFondu) {
+      var o = Math.min(1, (m - debut) / FONDU);
+      perso[cote].style.opacity = o; perso[1 - cote].style.opacity = 1 - o;
+      if (fonduFond) { fond[fc].style.opacity = fc ? o : 1; if (!fc) fond[1].style.opacity = 1 - o; }
+      if (o === 1) enFondu = false;
+    }
+    for (var g = 0; g < grains.length; g++) {
+      var q = grains[g]; q.t += dt;
+      q.y += dt * q.v * (q.f ? -0.07 : 0.05); q.x += dt * (q.f ? 0.006 : -0.014) * q.v;
+      if (q.y < -0.03) { q.y = 1.02; q.x = Math.random(); } if (q.y > 1.03) { q.y = -0.02; q.x = Math.random() * 1.15; } if (q.x < -0.03) q.x = 1.02;
+      bouger(q.e, (q.x + Math.sin(q.t * 0.9) * 0.012) * L, q.y * A, q.f ? 0 : q.t * 40);
+    }
     if (but - val > 0.05) { val += Math.max(0.1, (but - val) * 0.12); if (val > but) val = but; dessiner(); }
-  }, 50);
-  dessiner();
+  }, 62);
+  dessiner(); suivante();
 
   // --- musique : réessaie tant que le navigateur refuse
   var son = $("son"), base = 1;
@@ -102,12 +132,12 @@ body { margin: 0; background: #0b1020; color: #e9eefc; overflow: hidden; font-fa
   window.GameDetails = function (nom, url, carte, places, steam, mode, volume) {
     volume = parseFloat(volume); if (volume >= 0 && volume <= 1) base = volume; vers(3); jouer();
   };
-  window.SetStatusChanged = function (s) { for (var k = 0; k < ETAPES.length; k++) if (ETAPES[k][0].test(s)) { vers(ETAPES[k][1]); break; } };
-  window.SetFilesTotal = function (n) { total = +n || 0; fichiers(); };
-  window.SetFilesNeeded = function (n) { reste = +n || 0; fichiers(); };
-  window.DownloadingFile = function () { vers(10); };
+  window.SetStatusChanged = function (s) { for (var k = 0; k < ETAPES.length; k++) if (ETAPES[k][0].test(s)) { vers(ETAPES[k][1], ETAPES[k][2]); break; } };
+  window.SetFilesTotal = function (x) { total = +x || 0; fichiers(); };
+  window.SetFilesNeeded = function (x) { reste = +x || 0; fichiers(); };
+  window.DownloadingFile = function () { vers(10, "Téléchargement du contenu"); };
 
-  if (/[?&]preview/.test(location.search)) { var q = 0; setInterval(function () { vers(q += 2); }, 400); }
+  if (/[?&]preview/.test(location.search)) { var z = 0; setInterval(function () { vers(z += 1); }, 500); }
 })();
 </script>
 </body>
